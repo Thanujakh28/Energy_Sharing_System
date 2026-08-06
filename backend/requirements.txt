@@ -1,0 +1,10 @@
+express
+mongoose 
+dotenv 
+cors 
+mqtt 
+socket.io 
+jsonwebtoken 
+bcryptjs 
+axios 
+crypto-js
