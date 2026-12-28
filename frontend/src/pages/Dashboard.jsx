@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import api from "../services/api";
+import api, { SOCKET_URL } from "../services/api";
 import WorkspaceLayout from "../components/WorkspaceLayout";
 import MetricCard from "../components/MetricCard";
 import EnergyChart from "../components/EnergyChart";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_BASE.replace(/\/api\/?$/, "");
 
 // Keep tiny sensor values visible instead of rendering them as a bare 0.
 const formatValue = (value, digits = 3) => {
