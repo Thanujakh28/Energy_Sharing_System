@@ -1,101 +1,10 @@
-import DashboardLayout from "../components/DashboardLayout";
 import { useEffect, useState } from "react";
 import api from "../services/api";
-function History() {
+import WorkspaceLayout from "../components/WorkspaceLayout";
 
-  const [history, setHistory] = useState([]);
-
-useEffect(() => {
-    fetchHistory();
-}, []);
-
-const fetchHistory = async () => {
-    try {
-
-        const token = localStorage.getItem("token");
-
-        const res = await api.get("/energy/history", {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-        });
-
-        setHistory(res.data);
-
-    } catch (error) {
-        console.log(error);
-    }
-};
-
-  return (
-    <DashboardLayout>
-
-      <h1 className="text-3xl font-bold text-white mb-6">
-        Energy History
-      </h1>
-
-      <div className="bg-slate-900 rounded-xl p-6 overflow-x-auto">
-
-        <table className="w-full text-white">
-
-          <thead>
-    <tr className="border-b border-slate-700">
-
-        <th className="py-3 text-left">Time</th>
-
-        <th className="py-3 text-center">House</th>
-
-        <th className="py-3 text-center">Type</th>
-
-        <th className="py-3 text-center">Voltage (V)</th>
-
-        <th className="py-3 text-center">Current (A)</th>
-
-        <th className="py-3 text-center">Power (W)</th>
-
-        <th className="py-3 text-center">Energy (Wh)</th>
-
-    </tr>
-</thead>
-
-          <tbody>
-
-{history.map((item)=>(
-
-<tr
-key={item._id}
-className="border-b border-slate-800 hover:bg-slate-800"
->
-
-<td className="py-4">
-{new Date(item.createdAt).toLocaleString()}
-</td>
-
-<td className="text-center">{item.house}</td>
-
-<td className="text-center">
-{item.type || "-"}
-</td>
-
-<td className="text-center">{item.voltage}</td>
-
-<td className="text-center">{item.current}</td>
-
-<td className="text-center">{item.power}</td>
-
-<td className="text-center">{item.energy}</td>
-
-</tr>
-
-))}
-
-</tbody>
-        </table>
-
-      </div>
-
-    </DashboardLayout>
-  );
+function History({ mode }) {
+  const [rows,setRows]=useState([]); const [error,setError]=useState("");
+  useEffect(()=>{(async()=>{try{const {data}=await api.get(`/energy/history${JSON.parse(localStorage.getItem("user") || "null")?.role === "admin" ? `?house=${mode === "producer" ? "HouseA" : "HouseB"}` : ""}`,{headers:{Authorization:`Bearer ${localStorage.getItem("token")}`}});setRows(data||[]);}catch(e){setError(e.response?.data?.message||"Unable to load history");}})()},[]);
+  return <WorkspaceLayout mode={mode} title="Energy history" subtitle="Recent readings"><div className="rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 p-5"><div><h2 className="font-semibold">Reading history</h2><p className="text-sm text-slate-500">Your workspace data only</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{rows.length} records</span></div>{error&&<p className="p-5 text-sm text-red-600">{error}</p>}<div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead><tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400"><th className="px-5 py-3">Time</th><th>Type</th><th>Voltage</th><th>Current</th><th>Power</th><th>Energy</th></tr></thead><tbody>{rows.map((r)=><tr key={r._id} className="border-b border-slate-50 last:border-0"><td className="px-5 py-4 text-slate-600">{new Date(r.createdAt).toLocaleString()}</td><td><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize">{r.type}</span></td><td>{r.voltage} V</td><td>{r.current} A</td><td className="font-semibold">{r.power} W</td><td>{r.energy} Wh</td></tr>)}</tbody></table>{!rows.length&&!error&&<div className="p-10 text-center text-sm text-slate-500">No readings available yet.</div>}</div></div></WorkspaceLayout>;
 }
-
 export default History;

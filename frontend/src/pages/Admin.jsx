@@ -1,106 +1,13 @@
-import DashboardLayout from "../components/DashboardLayout";
-import StatusCard from "../components/StatusCard";
-import EnergyChart from "../components/EnergyChart";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import MetricCard from "../components/MetricCard";
+import { FaSolarPanel, FaHome, FaLink, FaArrowRight } from "react-icons/fa";
 
 function Admin() {
-
-    const [stats, setStats] = useState(null);
-
-    useEffect(() => {
-        fetchDashboard();
-    }, []);
-
-    const fetchDashboard = async () => {
-
-        try {
-
-            const token = localStorage.getItem("token");
-
-            const res = await api.get(
-                "/admin/dashboard",
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            setStats(res.data);
-
-        } catch (error) {
-
-            console.log(error);
-
-        }
-
-    };
-
-    return (
-        <DashboardLayout>
-
-            <h1 className="text-3xl font-bold text-white mb-6">
-                Admin Dashboard
-            </h1>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-
-                <StatusCard
-                    title="Total Producers"
-                    value={stats?.producers ?? "--"}
-                    color="green"
-                />
-
-                <StatusCard
-                    title="Total Consumers"
-                    value={stats?.consumers ?? "--"}
-                    color="blue"
-                />
-
-                <StatusCard
-                    title="Total Energy"
-                    value={stats?.totalEnergy ?? "--"}
-                    unit="Wh"
-                    color="green"
-                />
-
-                <StatusCard
-                    title="Transactions"
-                    value={stats?.transactions ?? "--"}
-                    color="orange"
-                />
-
-                <StatusCard
-                    title="MQTT"
-                    value="Connected"
-                    color="green"
-                />
-
-                <StatusCard
-                    title="Blockchain"
-                    value="Healthy"
-                    color="green"
-                />
-
-                <StatusCard
-                    title="ESP32 Devices"
-                    value="2"
-                    color="blue"
-                />
-
-                <StatusCard
-                    title="Server"
-                    value="Running"
-                    color="green"
-                />
-
-            </div>
-
-            <EnergyChart />
-
-        </DashboardLayout>
-    );
+  const navigate=useNavigate(); const user=JSON.parse(localStorage.getItem("user") || "null"); const [stats,setStats]=useState(null); const [error,setError]=useState("");
+  useEffect(()=>{(async()=>{try{const {data}=await api.get("/admin/dashboard",{headers:{Authorization:`Bearer ${localStorage.getItem("token")}`}});setStats(data);}catch(e){setError(e.response?.data?.message||"Unable to load admin data");}})()},[]);
+  const logout=()=>{localStorage.clear();navigate("/")};
+  return <div className="min-h-screen bg-[#f5f7f4]"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6"><div><p className="text-sm font-semibold text-violet-600">Admin console</p><h1 className="text-xl font-bold">GridShare network</h1></div><div className="flex items-center gap-4"><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{user?.name || user?.email || "User"}</p><p className="text-xs capitalize text-slate-500">{user?.role || "admin"}</p></div><button onClick={()=>navigate("/workspace")} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold">Workspaces</button><button onClick={logout} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Sign out</button></div></div></header><main className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><p className="text-slate-500">A calm overview of the network, with direct access to both operational workspaces.</p>{error&&<div className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}<div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><MetricCard label="Producers" value={stats?.producers??"—"} hint="Users"/><MetricCard label="Consumers" value={stats?.consumers??"—"} hint="Users" tone="sky"/><MetricCard label="Total energy" value={stats?.totalEnergy??"—"} unit="Wh" hint="Recorded" tone="amber"/><MetricCard label="Transactions" value={stats?.transactions??"—"} hint="Ledger" tone="slate"/></div><section className="mt-7"><h2 className="text-xl font-bold">Open a workspace</h2><div className="mt-4 grid gap-5 md:grid-cols-2"><button onClick={()=>navigate("/producer/dashboard")} className="group rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:-translate-y-1 hover:shadow-lg"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><FaSolarPanel/></span><h3 className="mt-6 text-xl font-bold">Producer view</h3><p className="mt-2 text-sm leading-6 text-slate-500">Inspect generation, shared energy, readings, history and the producer transaction ledger.</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">Open producer workspace <FaArrowRight/></span></button><button onClick={()=>navigate("/consumer/dashboard")} className="group rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:-translate-y-1 hover:shadow-lg"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-sky-50 text-sky-600"><FaHome/></span><h3 className="mt-6 text-xl font-bold">Consumer view</h3><p className="mt-2 text-sm leading-6 text-slate-500">Inspect consumption, source readings, history and the consumer transaction ledger.</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-sky-700">Open consumer workspace <FaArrowRight/></span></button></div></section><div className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><FaLink className="text-violet-600"/><div><p className="font-semibold">Blockchain status</p><p className="text-sm text-slate-500">{stats?.blockchainHealthy===false?"Needs attention":"Ledger service is available"}</p></div><span className="ml-auto h-2.5 w-2.5 rounded-full bg-emerald-500"/></div></div></main></div>;
 }
-
 export default Admin;

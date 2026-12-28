@@ -1,15 +1,10 @@
 const express = require("express");
 const router = express.Router();
-
 const protect = require("../middleware/authMiddleware");
-
-const {
-    createTransaction,
-    getTransactions,
-} = require("../controllers/transactionController");
+const { createTransaction, getTransactions, getBlockchain } = require("../controllers/transactionController");
 
 router.post("/", protect, createTransaction);
-
 router.get("/", protect, getTransactions);
+router.get("/blockchain", protect, getBlockchain);
 
 module.exports = router;

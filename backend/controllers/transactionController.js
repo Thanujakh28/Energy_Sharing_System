@@ -1,42 +1,68 @@
 const Transaction = require("../models/Transaction");
 const blockchain = require("../blockchain/blockchain");
+const { createEnergyTransaction } = require("../services/transactionService");
 
 const createTransaction = async (req, res) => {
-    try {
-
-        const transaction = await Transaction.create(req.body);
-
-        const block = blockchain.addBlock({
-            transactionId: transaction._id,
-            producer: transaction.producer,
-            consumer: transaction.consumer,
-            energy: transaction.energy,
-        });
-
-        res.status(201).json({
-            transaction,
-            block,
-        });
-
-    } catch (error) {
-
-        res.status(500).json({
-            message: error.message,
-        });
-
+  try {
+    if (req.user.role !== "admin" && req.user.role !== "producer") {
+      return res.status(403).json({ message: "Only producers or admins can create transactions" });
     }
+
+    const { producer, consumer, energy, source, relayStatus } = req.body;
+    const result = await createEnergyTransaction(
+      producer,
+      consumer,
+      energy,
+      source,
+      relayStatus
+    );
+
+    return res.status(201).json(result);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
 };
+
+function roleFilter(req) {
+  if (req.user.role === "admin") return {};
+  if (req.user.role === "producer") {
+    return { producer: { $in: [req.user.id, req.user.name, req.user.email] } };
+  }
+  return { consumer: { $in: [req.user.id, req.user.name, req.user.email] } };
+}
 
 const getTransactions = async (req, res) => {
+  try {
+    const data = await Transaction.find(roleFilter(req))
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
 
-    const data = await Transaction.find().sort({
-        createdAt: -1,
+    return res.json(data);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+const getBlockchain = async (req, res) => {
+  try {
+    const transactions = await Transaction.find(roleFilter(req))
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const blocks = await blockchain.getBlocks(200);
+    const valid = await blockchain.isValid();
+
+    return res.json({
+      valid,
+      transactions,
+      blocks,
+      count: transactions.length,
     });
-
-    res.json(data);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
 };
 
-module.exports = {
-    createTransaction,
-    getTransactions,
-};
+module.exports = { createTransaction, getTransactions, getBlockchain };

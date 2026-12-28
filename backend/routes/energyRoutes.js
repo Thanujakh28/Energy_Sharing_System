@@ -1,25 +1,12 @@
 const express = require("express");
 const router = express.Router();
-
-const {
-    saveReading,
-    getLatestReading,
-    getHistory,
-    getProducerData,
-} = require("../controllers/energyController");
-
 const protect = require("../middleware/authMiddleware");
+const { saveReading, getLatestReading, getHistory, getDashboardData } = require("../controllers/energyController");
 
-// Save Energy Reading
 router.post("/reading", protect, saveReading);
-
-// Get Latest Reading
 router.get("/latest", protect, getLatestReading);
-
-// Get Reading History
 router.get("/history", protect, getHistory);
-
-//Get Producer
-router.get("/producer", protect, getProducerData);
+router.get("/dashboard", protect, getDashboardData);
+router.get("/producer", protect, getDashboardData);
 
 module.exports = router;

@@ -1,4 +1,5 @@
 const EnergyReading = require("../models/EnergyReading");
+const { getIO } = require("../socket/socket");
 
 const saveEnergyReading = async (
     house,
@@ -19,10 +20,21 @@ const saveEnergyReading = async (
         });
 
         console.log(`✅ ${house} ${type} reading saved`);
-        const { getIO } = require("../socket/socket");
+
+        // Push the newly saved reading to connected dashboards immediately.
+        const io = getIO();
+        if (io) {
+            io.emit("energy:update", {
+                house,
+                type,
+                reading: reading.toObject(),
+            });
+        }
+
         return reading;
     } catch (error) {
         console.error("❌ Error Saving Energy Reading:", error.message);
+        throw error;
     }
 };
 

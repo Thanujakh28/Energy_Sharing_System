@@ -1,116 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { FaBolt } from "react-icons/fa";
 
 function Register() {
   const navigate = useNavigate();
-
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "producer",
-    houseId: "A",
-  });
-
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    try {
-      await api.post("/auth/register", form);
-
-      alert("User Registered Successfully");
-      navigate("/");
-
-    } catch (error) {
-      alert(error.response?.data?.message || "Registration Failed");
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-
-      <form
-        onSubmit={handleSubmit}
-        className="bg-slate-900 p-8 rounded-xl w-[420px] shadow-lg"
-      >
-
-        <h1 className="text-3xl text-green-400 font-bold text-center mb-6">
-          Register
-        </h1>
-
-        <input
-          type="text"
-          name="name"
-          placeholder="Full Name"
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-slate-800 text-white mb-4"
-          required
-        />
-
-        <input
-          type="email"
-          name="email"
-          placeholder="Email"
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-slate-800 text-white mb-4"
-          required
-        />
-
-        <input
-          type="password"
-          name="password"
-          placeholder="Password"
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-slate-800 text-white mb-4"
-          required
-        />
-
-        <select
-          name="role"
-          value={form.role}
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-slate-800 text-white mb-4"
-        >
-          <option value="producer">Producer</option>
-          <option value="consumer">Consumer</option>
-          <option value="admin">Admin</option>
-        </select>
-
-        <select
-          name="houseId"
-          value={form.houseId}
-          onChange={handleChange}
-          className="w-full p-3 rounded bg-slate-800 text-white mb-6"
-        >
-          <option value="A">House A</option>
-          <option value="B">House B</option>
-        </select>
-
-        <button
-          className="w-full bg-green-500 hover:bg-green-600 p-3 rounded font-bold"
-        >
-          Register
-        </button>
-
-        <p className="text-center mt-5 text-gray-400">
-          Already have an account?{" "}
-          <Link to="/" className="text-green-400">
-            Login
-          </Link>
-        </p>
-
-      </form>
-
-    </div>
-  );
+  const [form, setForm] = useState({ name: "", email: "", password: "", role: "producer" });
+  const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  const submit = async (e) => { e.preventDefault(); setError(""); setLoading(true); try { await api.post("/auth/register", form); navigate("/", { state: { registered: true } }); } catch (err) { setError(err.response?.data?.message || "Registration failed"); } finally { setLoading(false); } };
+  return <div className="min-h-screen bg-[#f5f7f4] px-4 py-8"><div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl items-center"><form onSubmit={submit} className="w-full rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-10"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600 text-white"><FaBolt /></span><b>GridShare</b></div><h1 className="mt-8 text-3xl font-bold">Create your account</h1><p className="mt-2 text-slate-500">Choose how you participate in the energy network.</p>{error && <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}<div className="mt-7 grid gap-5 sm:grid-cols-2"><label className="sm:col-span-2 text-sm font-semibold">Full name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" placeholder="Your name"/></label><label className="text-sm font-semibold">Email<input required type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" placeholder="you@example.com"/></label><label className="text-sm font-semibold">Password<input required minLength={6} type="password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" placeholder="At least 6 characters"/></label></div><div className="mt-7"><p className="text-sm font-semibold">I am joining as</p><div className="mt-3 grid gap-3 sm:grid-cols-3">{[["producer","Producer","Generate and share energy"],["consumer","Consumer","Use energy from the network"],["admin","Admin","Manage the whole network"]].map(([value,label,desc])=><button type="button" key={value} onClick={()=>setForm({...form,role:value})} className={`rounded-2xl border p-4 text-left transition ${form.role===value ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100" : "border-slate-200 hover:border-slate-300"}`}><p className="font-semibold">{label}</p><p className="mt-1 text-xs leading-5 text-slate-500">{desc}</p></button>)}</div></div><button disabled={loading} className="mt-8 w-full rounded-xl bg-emerald-600 px-4 py-3.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">{loading ? "Creating account..." : "Create account"}</button><p className="mt-5 text-center text-sm text-slate-500">Already registered? <Link to="/" className="font-semibold text-emerald-600">Sign in</Link></p></form></div></div>;
 }
-
 export default Register;

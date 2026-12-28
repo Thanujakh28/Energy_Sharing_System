@@ -1,0 +1,7 @@
+﻿node_modules/
+.env
+*.log
+
+backend/.env.bak-netfix
+
+esp32/**/*.bak*
